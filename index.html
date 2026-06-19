@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alaska Consultancy Intelligence</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="images/logo.png">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="logo-container">
+      <img src="images/logo.png" alt="Alaska Consultancy Logo" class="logo-img">
+      <div class="logo-text">
+        <span class="logo-title">Alaska Consultancy</span>
+        <span class="logo-subtitle">Intelligence</span>
+      </div>
+    </div>
+    
+    <ul class="nav-menu">
+      <li class="nav-item active" data-tab="tab-map">
+        <i data-lucide="map"></i>
+        <span>Interactive Map</span>
+      </li>
+      <li class="nav-item" data-tab="tab-dashboard">
+        <i data-lucide="bar-chart-3"></i>
+        <span>Analytics Dashboard</span>
+      </li>
+      <li class="nav-item" data-tab="tab-workflow">
+        <i data-lucide="git-pull-request"></i>
+        <span>Acquisition Workflow</span>
+      </li>
+      <li class="nav-item" data-tab="tab-documents">
+        <i data-lucide="folder-open"></i>
+        <span>Document Vault</span>
+      </li>
+      <li class="nav-item" data-tab="tab-admin">
+        <i data-lucide="sliders-horizontal"></i>
+        <span>Admin Panel</span>
+      </li>
+    </ul>
+    
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="avatar" id="user-avatar">RM</div>
+        <div class="user-info">
+          <span class="user-name" id="user-display-name">Rajiv Mehta</span>
+          <span class="user-role" id="user-display-role">Lead Land Agent</span>
+        </div>
+      </div>
+      <span class="role-badge" id="role-badge-text">Lead Agent Mode</span>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Main View Frame -->
+  <main class="main-content">
+    
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="page-title-container" style="display: flex; align-items: center;">
+        <button class="menu-toggle-btn" id="sidebar-toggle-btn" title="Toggle Navigation Menu">
+          <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
+        </button>
+        <h1 id="page-title-text">Interactive GIS Map</h1>
+      </div>
+      <div class="header-actions">
+        <div class="client-tag">
+          <i data-lucide="briefcase" style="color: var(--accent-gold); width: 16px; height: 16px;"></i>
+          <span>Client: <strong class="client-name">Lloyds Metals</strong></span>
+        </div>
+        <button class="action-btn action-btn-secondary" id="sync-btn" title="Re-sync catalog data">
+          <i data-lucide="rotate-cw"></i>
+          <span>Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab Panels Container -->
+    <section class="content-frame">
+      
+      <!-- TAB 1: GIS Map View -->
+      <article class="tab-pane active" id="tab-map">
+        <div class="map-layout">
+          
+          <!-- Left Search & Sidebar -->
+          <div class="map-sidebar">
+            <div class="search-filter-box">
+              <div class="search-input-wrapper">
+                <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+                <input type="text" class="search-bar" id="map-search" placeholder="Search lands, owners, IDs...">
+              </div>
+              <div class="filters-grid">
+                <select class="filter-select" id="filter-region">
+                  <option value="">All Regions</option>
+                  <option value="Konsari DRI Plant Zone">DRI Plant Zone</option>
+                  <option value="Wainganga River Corridor">Wainganga River Corridor</option>
+                  <option value="Chamorshi Highway Sector">Chamorshi Highway Sector</option>
+                  <option value="Konsari Village Outskirts">Konsari Village Outskirts</option>
+                  <option value="Ashti Bypass Area">Ashti Bypass Area</option>
+                  <option value="Gadchiroli Forest Boundary">Gadchiroli Forest Boundary</option>
+                </select>
+                <select class="filter-select" id="filter-status">
+                  <option value="">All Statuses</option>
+                  <option value="Available">Available</option>
+                  <option value="Due Diligence">Due Diligence</option>
+                  <option value="Negotiation">Negotiation</option>
+                  <option value="Under Contract">Under Contract</option>
+                  <option value="Acquired">Acquired</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="parcel-list-container">
+              <div class="list-summary" id="list-summary-text">Showing 15 land records</div>
+              <div id="parcel-cards-list">
+                <!-- Dynamic cards populated by js/map.js -->
+              </div>
+            </div>
+          </div>
+          
+          <!-- Map Container -->
+          <div class="map-pane">
+            <div id="leaflet-map"></div>
+            
+            <!-- Map Layers & Zoom controls -->
+            <div class="map-controls">
+              <button class="map-control-btn active" id="layer-satellite" title="Satellite View">
+                <i data-lucide="globe"></i>
+              </button>
+              <button class="map-control-btn" id="layer-street" title="Street View">
+                <i data-lucide="navigation"></i>
+              </button>
+            </div>
+            
+            <!-- Map Legend -->
+            <div class="map-legend glass-panel">
+              <div class="legend-title">Acquisition Status</div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-available);"></div>
+                <span>Available</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-due-diligence);"></div>
+                <span>Due Diligence</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-negotiation);"></div>
+                <span>Negotiation</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-contract);"></div>
+                <span>Under Contract</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-acquired);"></div>
+                <span>Acquired</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color" style="background: var(--status-hold);"></div>
+                <span>Rejected</span>
+              </div>
+            </div>
+            
+            <!-- Detail Drawer Overlay -->
+            <div class="detail-drawer glass-panel" id="drawer-panel">
+              <div class="drawer-header">
+                <div>
+                  <span class="parcel-card-id" id="drawer-parcel-id">KN-IND-101</span>
+                  <h2 id="drawer-parcel-name" style="font-size: 16px; margin-top: 4px;">MIDC Konsari Phase 1</h2>
+                </div>
+                <button class="drawer-close" id="drawer-close-btn">&times;</button>
+              </div>
+              
+              <div class="drawer-tabs">
+                <div class="drawer-tab active" data-drawer-tab="drawer-info">Information</div>
+                <div class="drawer-tab" data-drawer-tab="drawer-owner">Owner Details</div>
+                <div class="drawer-tab" data-drawer-tab="drawer-history">Acquisition Log</div>
+              </div>
+              
+              <div class="drawer-content">
+                <!-- Info Drawer Subtab -->
+                <div class="drawer-subtab" id="drawer-info">
+                  <div class="drawer-section">
+                    <h3>Suitability Index</h3>
+                    <div class="suitability-score-gauge">
+                      <div class="score-circle" id="drawer-score">98</div>
+                      <div class="score-details">
+                        <h4>Lloyds Feasibility</h4>
+                        <p id="drawer-feasibility">Prime target. High industrial zoning grade.</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="drawer-section">
+                    <h3>Spatial & Valuation</h3>
+                    <div class="metadata-grid">
+                      <div class="metadata-item">
+                        <span class="metadata-label">Acreage</span>
+                        <span class="metadata-value" id="drawer-acreage">240 Acres</span>
+                      </div>
+                      <div class="metadata-item">
+                        <span class="metadata-label">Estimated Value</span>
+                        <span class="metadata-value" id="drawer-value">₹4.80 Crore</span>
+                      </div>
+                      <div class="metadata-item">
+                        <span class="metadata-label">Zoning Code</span>
+                        <span class="metadata-value" id="drawer-zoning">MIDC Industrial</span>
+                      </div>
+                      <div class="metadata-item">
+                        <span class="metadata-label">Mineral Rights</span>
+                        <span class="metadata-value" id="drawer-mineral">Secured</span>
+                      </div>
+                      <div class="metadata-item">
+                        <span class="metadata-label">Water Rights</span>
+                        <span class="metadata-value" id="drawer-water">Granted</span>
+                      </div>
+                      <div class="metadata-item">
+                        <span class="metadata-label">Soil Type</span>
+                        <span class="metadata-value" id="drawer-soil">Red Gravelly</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="drawer-section">
+                    <h3>Infrastructure Details</h3>
+                    <div class="metadata-grid" id="drawer-infrastructure">
+                      <!-- Populated dynamically -->
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Owner Details Subtab -->
+                <div class="drawer-subtab" id="drawer-owner" style="display: none;">
+                  <div class="drawer-section">
+                    <h3>Primary Stakeholder</h3>
+                    <div class="owner-contact-box" id="drawer-owner-box">
+                      <!-- Dynamic owner detail -->
+                    </div>
+                  </div>
+                  <div class="drawer-section">
+                    <h3>Land Records (Satbara Utara)</h3>
+                    <div id="drawer-docs-list">
+                      <!-- List of documents related to parcel -->
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- History Subtab -->
+                <div class="drawer-subtab" id="drawer-history" style="display: none;">
+                  <div class="drawer-section">
+                    <h3>Negotiation & Contact Timeline</h3>
+                    <div class="timeline" id="drawer-timeline-list">
+                      <!-- Dynamic timeline log -->
+                    </div>
+                    <button class="contact-action-btn" id="generate-loi-btn" style="margin-top: 20px;">
+                      <i data-lucide="file-text" style="width: 14px; height: 14px; display: inline; vertical-align: middle;"></i>
+                      Draft Purchase Offer
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+          
+        </div>
+      </article>
+
+      <!-- TAB 2: Analytics Dashboard -->
+      <article class="tab-pane" id="tab-dashboard">
+        <div class="dashboard-layout">
+          
+          <!-- KPI Stats row -->
+          <div class="stats-grid">
+            <div class="glass-panel stat-card">
+              <div class="stat-info">
+                <span class="stat-label">Total Surveyed</span>
+                <span class="stat-value" id="kpi-total-parcels">15</span>
+              </div>
+              <div class="stat-icon"><i data-lucide="layers"></i></div>
+            </div>
+            <div class="glass-panel stat-card gold">
+              <div class="stat-info">
+                <span class="stat-label">Total Area</span>
+                <span class="stat-value" id="kpi-total-acreage">2,022 ac</span>
+              </div>
+              <div class="stat-icon"><i data-lucide="maximize"></i></div>
+            </div>
+            <div class="glass-panel stat-card">
+              <div class="stat-info">
+                <span class="stat-label">Acquired Lands</span>
+                <span class="stat-value" id="kpi-acquired-parcels">3</span>
+              </div>
+              <div class="stat-icon" style="color: var(--status-acquired);"><i data-lucide="check-circle-2"></i></div>
+            </div>
+            <div class="glass-panel stat-card gold">
+              <div class="stat-info">
+                <span class="stat-label">Pending Lands</span>
+                <span class="stat-value" id="kpi-pending-parcels">10</span>
+              </div>
+              <div class="stat-icon" style="color: var(--status-negotiation);"><i data-lucide="clock"></i></div>
+            </div>
+            <div class="glass-panel stat-card" style="border-left: 3px solid var(--status-hold);">
+              <div class="stat-info">
+                <span class="stat-label">Rejected Lands</span>
+                <span class="stat-value" id="kpi-rejected-parcels">2</span>
+              </div>
+              <div class="stat-icon" style="color: var(--status-hold);"><i data-lucide="x-circle"></i></div>
+            </div>
+          </div>
+          
+          <!-- Charts and Activity split -->
+          <div class="charts-grid">
+            
+            <!-- Left Column: 3 Charts Stack -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              <div class="glass-panel chart-panel">
+                <h2>Acquisition Progress (Plots by Stage)</h2>
+                <div class="chart-wrapper">
+                  <canvas id="progressChart"></canvas>
+                </div>
+              </div>
+              <div class="glass-panel chart-panel">
+                <h2>Area Distribution by Sector (Acres)</h2>
+                <div class="chart-wrapper">
+                  <canvas id="areaChart"></canvas>
+                </div>
+              </div>
+              <div class="glass-panel chart-panel">
+                <h2>Village-Wise Land Count</h2>
+                <div class="chart-wrapper">
+                  <canvas id="villageChart"></canvas>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Right Column: Quick Actions, Alerts, Recent Activity -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              
+              <!-- Quick Actions -->
+              <div class="glass-panel admin-panel-card" style="padding: 20px; border-radius: 4px;">
+                <h2>Quick System Actions</h2>
+                <div class="exporter-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+                  <div class="export-box" id="qa-add-parcel" style="cursor: pointer; transition: var(--transition-fast); padding: 16px 8px; border: 1px solid var(--border-glass);">
+                    <i data-lucide="plus-circle" style="color: var(--accent-teal); width: 24px; height: 24px;"></i>
+                    <span style="font-size: 11px; font-weight: 600; color: #fff; margin-top: 6px;">Add Plot</span>
+                  </div>
+                  <div class="export-box" id="qa-upload-doc" style="cursor: pointer; transition: var(--transition-fast); padding: 16px 8px; border: 1px solid var(--border-glass);">
+                    <i data-lucide="upload-cloud" style="color: var(--accent-teal); width: 24px; height: 24px;"></i>
+                    <span style="font-size: 11px; font-weight: 600; color: #fff; margin-top: 6px;">Upload Doc</span>
+                  </div>
+                  <div class="export-box" id="qa-open-map" style="cursor: pointer; transition: var(--transition-fast); padding: 16px 8px; border: 1px solid var(--border-glass);">
+                    <i data-lucide="map" style="color: var(--accent-teal); width: 24px; height: 24px;"></i>
+                    <span style="font-size: 11px; font-weight: 600; color: #fff; margin-top: 6px;">Open Map</span>
+                  </div>
+                  <div class="export-box" id="qa-gen-report" style="cursor: pointer; transition: var(--transition-fast); padding: 16px 8px; border: 1px solid var(--border-glass);">
+                    <i data-lucide="file-spreadsheet" style="color: var(--accent-teal); width: 24px; height: 24px;"></i>
+                    <span style="font-size: 11px; font-weight: 600; color: #fff; margin-top: 6px;">Get Report</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- System Notifications Feed -->
+              <div class="glass-panel recent-activity-panel" style="flex-grow: 1; min-height: 250px;">
+                <h2>System Alerts & Warnings</h2>
+                <div class="activity-list" id="dashboard-notifications-list" style="max-height: 250px; overflow-y: auto;">
+                  <!-- Dynamic notification list -->
+                </div>
+              </div>
+              
+              <!-- Recent Activity Log -->
+              <div class="glass-panel recent-activity-panel" style="flex-grow: 1; min-height: 250px;">
+                <h2>Recent Audit Activity Log</h2>
+                <div class="activity-list" id="dashboard-activity-list" style="max-height: 250px; overflow-y: auto;">
+                  <!-- Activity list -->
+                </div>
+              </div>
+              
+            </div>
+            
+          </div>
+          
+        </div>
+      </article>
+
+      <!-- TAB 3: Acquisition Workflow (Kanban) -->
+      <article class="tab-pane" id="tab-workflow">
+        <div class="workflow-layout">
+          <div class="workflow-header">
+            <p class="workflow-instruction">Drag and drop parcels to change their status or select them to edit their record details.</p>
+            <button class="action-btn" id="new-pipeline-parcel-btn">
+              <i data-lucide="plus"></i>
+              Add New Pipeline
+            </button>
+          </div>
+          
+          <div class="kanban-board" id="kanban-board">
+            
+            <!-- Column 1: Available -->
+            <div class="kanban-column" data-status="Available">
+              <div class="column-header">
+                <div class="column-title-wrapper">
+                  <div class="column-color-tag" style="background: var(--status-available);"></div>
+                  <h3 class="column-title">Available</h3>
+                </div>
+                <span class="column-count">0</span>
+              </div>
+              <div class="kanban-cards-container" id="cards-available">
+                <!-- Kanban Cards filled by workflow.js -->
+              </div>
+            </div>
+            
+            <!-- Column 2: Due Diligence -->
+            <div class="kanban-column" data-status="Due Diligence">
+              <div class="column-header">
+                <div class="column-title-wrapper">
+                  <div class="column-color-tag" style="background: var(--status-due-diligence);"></div>
+                  <h3 class="column-title">Due Diligence</h3>
+                </div>
+                <span class="column-count">0</span>
+              </div>
+              <div class="kanban-cards-container" id="cards-due-diligence">
+                <!-- Kanban Cards filled by workflow.js -->
+              </div>
+            </div>
+            
+            <!-- Column 3: Negotiation -->
+            <div class="kanban-column" data-status="Negotiation">
+              <div class="column-header">
+                <div class="column-title-wrapper">
+                  <div class="column-color-tag" style="background: var(--status-negotiation);"></div>
+                  <h3 class="column-title">Negotiation</h3>
+                </div>
+                <span class="column-count">0</span>
+              </div>
+              <div class="kanban-cards-container" id="cards-negotiation">
+                <!-- Kanban Cards filled by workflow.js -->
+              </div>
+            </div>
+            
+            <!-- Column 4: Under Contract -->
+            <div class="kanban-column" data-status="Under Contract">
+              <div class="column-header">
+                <div class="column-title-wrapper">
+                  <div class="column-color-tag" style="background: var(--status-contract);"></div>
+                  <h3 class="column-title">Under Contract</h3>
+                </div>
+                <span class="column-count">0</span>
+              </div>
+              <div class="kanban-cards-container" id="cards-under-contract">
+                <!-- Kanban Cards filled by workflow.js -->
+              </div>
+            </div>
+            
+            <!-- Column 5: Acquired -->
+            <div class="kanban-column" data-status="Acquired">
+              <div class="column-header">
+                <div class="column-title-wrapper">
+                  <div class="column-color-tag" style="background: var(--status-acquired);"></div>
+                  <h3 class="column-title">Acquired</h3>
+                </div>
+                <span class="column-count">0</span>
+              </div>
+              <div class="kanban-cards-container" id="cards-acquired">
+                <!-- Kanban Cards filled by workflow.js -->
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </article>
+
+      <!-- TAB 4: Document Vault -->
+      <article class="tab-pane" id="tab-documents">
+        <div class="documents-layout">
+          
+          <div class="vault-toolbar">
+            <div class="vault-filters">
+              <div class="search-input-wrapper" style="margin-bottom: 0;">
+                <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+                <input type="text" class="search-bar" id="doc-search" placeholder="Search Satbara, NOC, Lease deeds..." style="width: 280px;">
+              </div>
+              <select class="filter-select" id="doc-filter-parcel" style="width: 180px;">
+                <option value="">All Land Plots</option>
+                <!-- Filled dynamically -->
+              </select>
+            </div>
+            
+            <button class="action-btn" id="upload-doc-trigger">
+              <i data-lucide="upload-cloud"></i>
+              Upload Land Doc
+            </button>
+          </div>
+          
+          <div class="glass-panel docs-table-panel">
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Land Document Name</th>
+                  <th>Related Plot</th>
+                  <th>Date Registered</th>
+                  <th>Size</th>
+                  <th>Category Type</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="docs-table-body">
+                <!-- Populated dynamically by js/documents.js -->
+              </tbody>
+            </table>
+          </div>
+          
+        </div>
+      </article>
+
+      <!-- TAB 5: Admin Panel & Data Export -->
+      <article class="tab-pane" id="tab-admin">
+        <div class="admin-layout">
+          
+          <!-- Left Admin: Role configuration and exports -->
+          <div class="admin-sidebar-box" style="display: flex; flex-direction: column; gap: 24px;">
+            
+            <div class="glass-panel admin-panel-card">
+              <h2>Platform Security Permissions</h2>
+              <p>Simulate user access permissions as configured for staff and external clients. The system locks editing features depending on security levels.</p>
+              
+              <div class="role-switcher-grid">
+                <div class="role-btn active" data-role="Lead Land Agent">
+                  <i data-lucide="user-check"></i>
+                  <span>Lead Agent</span>
+                </div>
+                <div class="role-btn" data-role="Legal Counsel">
+                  <i data-lucide="shield-check"></i>
+                  <span>Legal Counsel</span>
+                </div>
+                <div class="role-btn" data-role="Lloyds Metals Rep">
+                  <i data-lucide="building-2"></i>
+                  <span>Lloyds Rep</span>
+                </div>
+                <div class="role-btn" data-role="Super Admin">
+                  <i data-lucide="key-round"></i>
+                  <span>Super Admin</span>
+                </div>
+              </div>
+              
+              <div class="alert-box" id="admin-security-alert" style="background: rgba(16, 185, 129, 0.05); padding: 12px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.15); font-size: 11px; color: var(--accent-teal);">
+                <i data-lucide="info" style="display: inline-block; vertical-align: middle; width: 14px; height: 14px; margin-right: 6px;"></i>
+                <span>Current profile (Lead Agent) possesses read/write permission to negotiation boards, documents and map markers.</span>
+              </div>
+            </div>
+            
+            <div class="glass-panel admin-panel-card">
+              <h2>Data Integrations & Export</h2>
+              <p>Extract current GIS metadata, owner logs, and historical transactions to push records into Lloyds Metals ERP systems.</p>
+              
+              <div class="exporter-grid">
+                <div class="export-box" id="export-csv-btn" style="cursor: pointer; transition: var(--transition-fast);">
+                  <i data-lucide="file-spreadsheet"></i>
+                  <span class="export-title">Export CSV Database</span>
+                  <span style="font-size: 10px; color: var(--text-secondary);">Compatible with Excel/GIS</span>
+                </div>
+                <div class="export-box" id="export-json-btn" style="cursor: pointer; transition: var(--transition-fast);">
+                  <i data-lucide="code"></i>
+                  <span class="export-title">Export GeoJSON Dataset</span>
+                  <span style="font-size: 10px; color: var(--text-secondary);">Direct CAD/ArcGIS imports</span>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+          
+          <!-- Right Admin: Add/Edit Land Parcel -->
+          <div class="glass-panel admin-panel-card">
+            <h2 id="admin-form-title">Register New Land Record</h2>
+            <form class="admin-form" id="parcel-editor-form">
+              <input type="hidden" id="form-parcel-uid">
+              
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-id">Plot Registration ID</label>
+                  <input type="text" class="form-input" id="form-id" placeholder="e.g. KN-AGR-205" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-name">Plot Common Name</label>
+                  <input type="text" class="form-input" id="form-name" placeholder="e.g. Gawande Paddy Field" required>
+                </div>
+              </div>
+              
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-region">Region Sector</label>
+                  <select class="form-input" id="form-region" required>
+                    <option value="Konsari DRI Plant Zone">Konsari DRI Plant Zone</option>
+                    <option value="Wainganga River Corridor">Wainganga River Corridor</option>
+                    <option value="Chamorshi Highway Sector">Chamorshi Highway Sector</option>
+                    <option value="Konsari Village Outskirts">Konsari Village Outskirts</option>
+                    <option value="Ashti Bypass Area">Ashti Bypass Area</option>
+                    <option value="Gadchiroli Forest Boundary">Gadchiroli Forest Boundary</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-status">Acquisition Stage</label>
+                  <select class="form-input" id="form-status" required>
+                    <option value="Available">Available</option>
+                    <option value="Due Diligence">Due Diligence</option>
+                    <option value="Negotiation">Negotiation</option>
+                    <option value="Under Contract">Under Contract</option>
+                    <option value="Acquired">Acquired</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-acreage">Acreage</label>
+                  <input type="number" class="form-input" id="form-acreage" placeholder="Acres" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-value">Estimated Value (₹ Rupees)</label>
+                  <input type="number" class="form-input" id="form-value" placeholder="Price in Rupees" required>
+                </div>
+              </div>
+              
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-suitability">Suitability Score (1-100)</label>
+                  <input type="number" class="form-input" id="form-suitability" min="1" max="100" placeholder="e.g. 85" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-zoning">Zoning Category</label>
+                  <input type="text" class="form-input" id="form-zoning" placeholder="e.g. General Agriculture / MIDC" required>
+                </div>
+              </div>
+              
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-owner-name">Owner Name</label>
+                  <input type="text" class="form-input" id="form-owner-name" placeholder="Farmer or Co-op Name" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-owner-rep">Owner Representative</label>
+                  <input type="text" class="form-input" id="form-owner-rep" placeholder="Representative if any">
+                </div>
+              </div>
+
+              <div class="form-group-row">
+                <div class="form-group">
+                  <label class="form-label" for="form-lat">Latitude (Center)</label>
+                  <input type="number" step="0.000001" class="form-input" id="form-lat" placeholder="19.765" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="form-lng">Longitude (Center)</label>
+                  <input type="number" step="0.000001" class="form-input" id="form-lng" placeholder="79.812" required>
+                </div>
+              </div>
+              
+              <button type="submit" class="action-btn" style="margin-top: 10px;" id="form-submit-btn">
+                <i data-lucide="plus-circle"></i>
+                <span>Register Land Plot</span>
+              </button>
+            </form>
+          </div>
+          
+        </div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: Document Viewer Simulator -->
+  <div class="modal-overlay" id="document-modal">
+    <div class="glass-panel modal-box">
+      <div class="modal-header">
+        <h2 id="doc-modal-title">Document View</h2>
+        <button class="drawer-close" id="doc-modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="legal-document" id="doc-modal-legal-content">
+          <!-- Text generated dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn action-btn-secondary" id="doc-modal-download-btn">
+          <i data-lucide="download"></i> Download Copy
+        </button>
+        <button class="action-btn" id="doc-modal-close-btn2">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Purchase Offer / LOI Drafting Assistant -->
+  <div class="modal-overlay" id="loi-modal">
+    <div class="glass-panel modal-box" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2>Draft Offer Sheet</h2>
+        <button class="drawer-close" id="loi-modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form class="admin-form" id="loi-form" onsubmit="event.preventDefault();">
+          <div class="form-group">
+            <label class="form-label">Land Plot Reference</label>
+            <input type="text" class="form-input" id="loi-parcel-ref" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Purchase Offer Amount (₹)</label>
+            <input type="number" class="form-input" id="loi-amount" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Escrow / Token Period (Days)</label>
+            <input type="number" class="form-input" id="loi-escrow" value="30" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rights / Tenancy Condition</label>
+            <select class="form-input" id="loi-mineral-cond">
+              <option value="secured">Full Land Ownership Transfer</option>
+              <option value="negotiable">MIDC Sub-Lease Clearance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Special Conditions</label>
+            <textarea class="form-textarea" id="loi-conditions" rows="3" placeholder="e.g. Subject to agricultural crop yield compensation and clear title verification from Gadchiroli civil court..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn action-btn-secondary" id="loi-cancel-btn">Cancel</button>
+        <button class="action-btn" id="loi-submit-btn">
+          <i data-lucide="printer"></i> Generate Offer Sheet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Document Uploader Simulator -->
+  <div class="modal-overlay" id="upload-modal">
+    <div class="glass-panel modal-box" style="max-width: 450px;">
+      <div class="modal-header">
+        <h2>Upload Land Document</h2>
+        <button class="drawer-close" id="upload-modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form class="admin-form" id="upload-form" onsubmit="event.preventDefault();">
+          <div class="form-group">
+            <label class="form-label" for="upload-parcel-select">Associate with Land Plot</label>
+            <select class="form-input" id="upload-parcel-select" required>
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="upload-file-name">Document Title</label>
+            <input type="text" class="form-input" id="upload-file-name" placeholder="e.g. Satbara_Extract_New.pdf" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="upload-file-type">Document Category</label>
+            <select class="form-input" id="upload-file-type" required>
+              <option value="7/12 Extract">Satbara (7/12) Extract</option>
+              <option value="MIDC Allotment">MIDC Allotment Letters</option>
+              <option value="MPCB Clearance">MPCB Environmental NOC</option>
+              <option value="Title Report">Title Clearance Certificate</option>
+            </select>
+          </div>
+          
+          <div class="upload-dropzone" id="dropzone-box">
+            <i data-lucide="upload-cloud" class="upload-icon"></i>
+            <h3 style="font-size: 14px; margin-bottom: 4px;">Drag & Drop files here</h3>
+            <p style="font-size: 11px; color: var(--text-secondary);">Accepts PDF, CAD models, ZIP archives up to 50MB</p>
+            <input type="file" id="dropzone-file-input" style="display: none;">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn action-btn-secondary" id="upload-cancel-btn">Cancel</button>
+        <button class="action-btn" id="upload-submit-btn">Save Document</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications Area -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Leaflet Javascript -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Application Modules -->
+  <script src="js/mockData.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/workflow.js"></script>
+  <script src="js/documents.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+
+  <script>
+    // Initialize icons immediately
+    lucide.createIcons();
+  </script>
+</body>
+</html>

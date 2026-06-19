@@ -1,0 +1,17 @@
+{
+  "name": "alaska-land-intelligence-platform",
+  "version": "1.0.0",
+  "description": "Alaska Consultancy Land Acquisition Platform for Lloyds Metals",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx -y http-server -p 3000"
+  },
+  "keywords": [
+    "gis",
+    "leaflet",
+    "land-acquisition",
+    "dashboard"
+  ],
+  "author": "Antigravity AI",
+  "license": "ISC"
+}
